@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="صفحة قلب تفاعلية لرسائل هنا: 10 رسائل مخفية تفتح واحدة تلو الأخرى مع رسالة ختامية وشاشة قفل بكلمة مرور." />
+  <meta name="robots" content="index, follow" />
+  <title>قلب رسائل لهنا | صفحة تفاعلية من 10 رسائل</title>
+  <style>
+    :root {
+      --bg-dark: #1a0b16;
+      --bg-glow: #3b1230;
+      --card-bg: rgba(255, 255, 255, 0.08);
+      --card-border: rgba(255, 182, 193, 0.28);
+      --accent: #ff5c8a;
+      --accent-soft: #ff99b8;
+      --text-main: #fff5f8;
+      --text-muted: #f2cbd8;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg-dark) 65%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+    .sparkles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .sparkle {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff, var(--accent-soft));
+      opacity: 0;
+      animation: floatUp 7s linear infinite;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(105vh) scale(0.4); opacity: 0; }
+      20% { opacity: 0.7; }
+      80% { opacity: 0.5; }
+      100% { transform: translateY(-10vh) scale(1.1); opacity: 0; }
+    }
+    .lock-screen {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 410px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+      border-radius: 24px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .lock-screen.hidden {
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+      display: none;
+    }
+    .lock-heart {
+      font-size: 3rem;
+      display: inline-block;
+      margin-bottom: 12px;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.14); }
+    }
+    .lock-screen h1 {
+      font-size: 1.65rem;
+      margin-bottom: 8px;
+    }
+    .lock-screen p {
+      font-size: 0.96rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+    .password-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      font-size: 1rem;
+      text-align: center;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .password-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 92, 138, 0.25);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, #ff4d7d, #ff85a1);
+      box-shadow: 0 8px 20px rgba(255, 92, 138, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(255, 92, 138, 0.5);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--card-border);
+      box-shadow: none;
+    }
+    .error-msg {
+      color: #ff99ac;
+      font-size: 0.9rem;
+      min-height: 1.2em;
+      margin-top: 10px;
+    }
+    .main-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 780px;
+      text-align: center;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .main-stage.visible {
+      display: block;
+      opacity: 1;
+    }
+    .main-stage h2 {
+      font-size: 1.9rem;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      margin-bottom: 18px;
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .heart-canvas {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 1 / 0.88;
+      margin: 0 auto 20px;
+      direction: ltr;
+    }
+    .heart-node {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(0.95);
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: linear-gradient(135deg, #ff4d7d, #ff85a1);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 22px rgba(255, 92, 138, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+    .heart-node:hover {
+      transform: translate(-50%, -50%) scale(1.12);
+      box-shadow: 0 12px 28px rgba(255, 92, 138, 0.65);
+    }
+    .heart-node.revealed {
+      background: linear-gradient(135deg, #ffd1dc, #ff7597);
+      color: #3b0d22;
+      border-color: #fff;
+    }
+    .message-card {
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 22px 24px;
+      min-height: 115px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+    .message-label {
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      color: var(--accent-soft);
+      margin-bottom: 8px;
+    }
+    .message-text {
+      font-size: 1.12rem;
+      line-height: 1.65;
+    }
+    .progress {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    @media (max-width: 520px) {
+      .heart-node {
+        width: 44px;
+        height: 44px;
+        font-size: 0.88rem;
+      }
+      .main-stage h2 {
+        font-size: 1.45rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sparkles" id="sparkles"></div>
+
+  <section class="lock-screen" id="lockScreen">
+    <div class="lock-heart">&#10084;&#65039;</div>
+    <h1>قلب صغير لهنا</h1>
+    <p>اكتبي كلمة السر عشان تفتحي 10 رسائل مخصوصة ليكي.</p>
+    <form id="unlockForm">
+      <input
+        type="password"
+        id="passwordInput"
+        class="password-input"
+        placeholder="اكتبي كلمة السر..."
+        autocomplete="off"
+        required
+      />
+      <br />
+      <button type="submit" class="btn">افتحي الرسائل</button>
+    </form>
+    <div class="error-msg" id="errorMsg"></div>
+  </section>
+
+  <main class="main-stage" id="mainStage">
+    <h2>10 رسائل لهنا</h2>
+    <p class="subtitle">دوسي على أي قلب مترقم عشان تشوفي الرسالة اللي جواه.</p>
+    <div class="controls">
+      <button type="button" class="btn" id="revealAllBtn">افتح التالية / الكل</button>
+      <button type="button" class="btn btn-secondary" id="resetBtn">إعادة ضبط</button>
+      <button type="button" class="btn btn-secondary" id="lockBtn">قفل</button>
+    </div>
+    <div class="heart-canvas" id="heartCanvas"></div>
+    <div class="message-card">
+      <div class="message-label" id="messageLabel">جاهز</div>
+      <div class="message-text" id="messageText">
+        اختاري أي قلب من اللي فوق عشان تقرأي رسالته.
+      </div>
+      <div class="progress" id="progressText">0 من 10 تم فتحها</div>
+    </div>
+  </main>
+
+  <script>
+    const _k = ["17", "4"].join("/");
+    const FINAL_MESSAGE =
+      "وفالاخر عايزك يهنا تسمعي كلام مامتك وبباكي وتصلي علطول وتعتمي بطرحتك ورقبتك ولبسك عشان دول اللي بيميزوكي عن اي خد وانت فنظري مميزه من غير حاجه يكتكوتهه";
+
+    const MESSAGES = [
+      "1. نونيي ينونييي بجدد بجدد من ساعههه معرفتكك وناا مشش شايف غيرك ومشش عايزز حد ف الدنياا غيركك",
+      "2. حياتي اتغيرتت ميه وتمانين درجه كدهوو ونا عايزهاا تفضل كده علطولل",
+      "3. عايزك علطول جمبي يحبيبي وتوعديني بده وانك مش هتسيبيني ابدا ابدا",
+      "4. برغم المشاكل في الفتره الاخيره مقدرش ابعد عنك ولا استغنى عنك ولا افكر ف البعد ده من الاساس",
+      "5. مش عايزك تزعلي مني من اي كلمه قولتلهالك فوقت كنت زعلان في او متعصب فيه انا مبيكونش قصدي واكيد انت عارفه ده",
+      "6. اوعدك اننا هنكمل سوا لغايه منبقا فبيت واحد",
+      "7. هفضل اساعدك تتغيري للاحسن وتبقي مميزه عن الكل لانك غاليه عندي اوي وبحب اسوفك دايما اخين حد ف الدنيا",
+      "8. احنا النهارده بنكمل مع بعض 290 يوم وان شاء الله هنكمل لاخر العمر سوا ومش هنسيب بعض مهما اي حصل",
+      "9. غيرتي عليكي بتبقا غصب عني والله بس انا سعات بتعصب عليكي من غير ذنب بس بقولك اهو حقك عليا",
+      "10. عايزك تدعي اننا نفضل مع بعض وفبيت واحد لغتيه م الدعوه تتحقق ان شاء الله"
+    ];
+
+    const HEART_POSITIONS = [
+      { x: 50, y: 26 },
+      { x: 32, y: 15 },
+      { x: 16, y: 28 },
+      { x: 17, y: 48 },
+      { x: 31, y: 66 },
+      { x: 50, y: 84 },
+      { x: 69, y: 66 },
+      { x: 83, y: 48 },
+      { x: 84, y: 28 },
+      { x: 68, y: 15 }
+    ];
+
+    const lockScreen = document.getElementById("lockScreen");
+    const mainStage = document.getElementById("mainStage");
+    const unlockForm = document.getElementById("unlockForm");
+    const passwordInput = document.getElementById("passwordInput");
+    const errorMsg = document.getElementById("errorMsg");
+    const heartCanvas = document.getElementById("heartCanvas");
+    const messageLabel = document.getElementById("messageLabel");
+    const messageText = document.getElementById("messageText");
+    const progressText = document.getElementById("progressText");
+    const revealAllBtn = document.getElementById("revealAllBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const lockBtn = document.getElementById("lockBtn");
+    const sparklesContainer = document.getElementById("sparkles");
+    const revealedSet = new Set();
+
+    function createSparkles() {
+      for (let i = 0; i < 18; i++) {
+        const dot = document.createElement("span");
+        dot.className = "sparkle";
+        dot.style.left = Math.random() * 100 + "%";
+        dot.style.animationDuration = 5 + Math.random() * 6 + "s";
+        dot.style.animationDelay = Math.random() * 6 + "s";
+        sparklesContainer.appendChild(dot);
+      }
+    }
+
+    function updateProgress() {
+      progressText.textContent = revealedSet.size + " من " + MESSAGES.length + " تم فتحها";
+    }
+
+    function showFinalIfComplete() {
+      if (revealedSet.size === MESSAGES.length) {
+        messageLabel.textContent = "الرسالة الأخيرة لهنا";
+        messageText.textContent = FINAL_MESSAGE;
+      }
+    }
+
+    function revealMessage(index) {
+      revealedSet.add(index);
+      const node = heartCanvas.querySelector('[data-index="' + index + '"]');
+      if (node) {
+        node.classList.add("revealed");
+      }
+      messageLabel.textContent = "رسالة " + (index + 1) + " من " + MESSAGES.length;
+      messageText.textContent = MESSAGES[index];
+      updateProgress();
+      if (revealedSet.size === MESSAGES.length) {
+        setTimeout(showFinalIfComplete, 1600);
+      }
+    }
+
+    function buildHeartNodes() {
+      heartCanvas.innerHTML = "";
+      HEART_POSITIONS.forEach(function (pos, index) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "heart-node";
+        btn.dataset.index = String(index);
+        btn.style.left = pos.x + "%";
+        btn.style.top = pos.y + "%";
+        btn.textContent = String(index + 1);
+        btn.setAttribute("aria-label", "افتح رسالة " + (index + 1));
+        btn.addEventListener("click", function () {
+          revealMessage(index);
+        });
+        heartCanvas.appendChild(btn);
+      });
+    }
+
+    unlockForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const entered = passwordInput.value.trim();
+      if (entered === _k) {
+        errorMsg.textContent = "";
+        lockScreen.classList.add("hidden");
+        mainStage.classList.add("visible");
+        passwordInput.value = "";
+      } else {
+        errorMsg.textContent = "كلمة السر غلط، جرّبي تاني.";
+        passwordInput.select();
+      }
+    });
+
+    revealAllBtn.addEventListener("click", function () {
+      for (let i = 0; i < MESSAGES.length; i++) {
+        if (!revealedSet.has(i)) {
+          revealMessage(i);
+          return;
+        }
+      }
+      showFinalIfComplete();
+    });
+
+    resetBtn.addEventListener("click", function () {
+      revealedSet.clear();
+      buildHeartNodes();
+      messageLabel.textContent = "جاهز";
+      messageText.textContent = "اختاري أي قلب من اللي فوق عشان تقرأي رسالته.";
+      updateProgress();
+    });
+
+    lockBtn.addEventListener("click", function () {
+      mainStage.classList.remove("visible");
+      lockScreen.classList.remove("hidden");
+      errorMsg.textContent = "";
+      passwordInput.value = "";
+    });
+
+    createSparkles();
+    buildHeartNodes();
+    updateProgress();
+  </script>
+</body>
+</html>
